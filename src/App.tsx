@@ -60,31 +60,9 @@ function App() {
   const handleSceneReady = useCallback(
     (scene: Scene) => {
       sceneRef.current = scene;
-
-      // If pipeline already has results, fetch suggestions
-      if (pipeline.phase === "ready" && pipeline.urdfUrl) {
-        // Delayed to let model render first
-        setTimeout(async () => {
-          const { joints: parsedJoints } = await parseUrdf(pipeline.urdfUrl!);
-
-          // Capture canvas screenshot for Gemini
-          let screenshot: string | null = null;
-          try {
-            const canvas = canvasRef.current;
-            if (canvas) {
-              screenshot = canvas.toDataURL("image/png").split(",")[1];
-            }
-          } catch {
-            /* ignore */
-          }
-
-          if (parsedJoints.length > 0) {
-            fetchSuggestions(pipeline.urdfUrl!, pipeline.labels, screenshot);
-          }
-        }, 2000);
-      }
+      console.log('[Scene] Scene ready, pipeline phase:', pipeline.phase);
     },
-    [pipeline.phase, pipeline.urdfUrl, pipeline.labels, parseUrdf, fetchSuggestions],
+    [pipeline.phase],
   );
 
   // ── AI View Toggle ──────────────────────────
@@ -152,14 +130,25 @@ function App() {
   }, [pipeline]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Pipeline Ready → Fetch Suggestions ──────────────────────────
-  // This effect runs when the pipeline transitions to 'ready'
   const prevPhaseRef = useRef(pipeline.phase);
-  if (prevPhaseRef.current !== "ready" && pipeline.phase === "ready" && pipeline.urdfUrl) {
+  if (prevPhaseRef.current !== "ready" && pipeline.phase === "ready") {
     prevPhaseRef.current = pipeline.phase;
+    console.log('[Pipeline] Phase → ready. GLB:', pipeline.glbUrl, 'URDF:', pipeline.urdfUrl);
     // Kick off suggestion fetch after a delay for model rendering
     setTimeout(async () => {
-      const { joints: parsedJoints } = await parseUrdf(pipeline.urdfUrl!);
+      // Parse URDF if available
+      if (pipeline.urdfUrl) {
+        try {
+          const { joints: parsedJoints } = await parseUrdf(pipeline.urdfUrl);
+          console.log('[URDF] Parsed joints:', parsedJoints.length);
+        } catch (err) {
+          console.warn('[URDF] Parse failed:', err);
+        }
+      } else {
+        console.log('[URDF] No URDF URL, skipping parse');
+      }
 
+      // Capture canvas screenshot for Gemini
       let screenshot: string | null = null;
       try {
         const canvas = canvasRef.current;
@@ -170,9 +159,13 @@ function App() {
         /* ignore */
       }
 
-      if (parsedJoints.length > 0) {
-        fetchSuggestions(pipeline.urdfUrl!, pipeline.labels, screenshot);
-      }
+      // Always try to fetch suggestions — Gemini can work with labels + screenshot alone
+      console.log('[Suggestions] Fetching with URDF:', !!pipeline.urdfUrl, 'Labels:', Object.keys(pipeline.labels).length);
+      fetchSuggestions(
+        pipeline.urdfUrl || '',
+        pipeline.labels,
+        screenshot,
+      );
     }, 2500);
   }
   if (pipeline.phase !== "ready") {
@@ -340,6 +333,7 @@ function App() {
             activeSuggestionId={activeSuggestionId}
             onReset={handleResetJoints}
             isPlaying={isPlaying}
+            pipelinePhase={pipeline.phase}
           />
         </aside>
       </main>

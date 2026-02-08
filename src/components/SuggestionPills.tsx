@@ -7,6 +7,7 @@ interface SuggestionPillsProps {
   activeSuggestionId: string | null;
   onReset: () => void;
   isPlaying: boolean;
+  pipelinePhase?: string;
 }
 
 /**
@@ -20,6 +21,7 @@ export default function SuggestionPills({
   activeSuggestionId,
   onReset,
   isPlaying,
+  pipelinePhase = 'idle',
 }: SuggestionPillsProps) {
   if (isLoading) {
     return (
@@ -41,14 +43,16 @@ export default function SuggestionPills({
   }
 
   if (!suggestions || suggestions.length === 0) {
+    const isReady = pipelinePhase === 'ready';
     return (
       <div className="suggestion-pills">
         <div className="pills-header">
           <h3>🎬 Animations</h3>
         </div>
         <p className="pills-empty">
-          Drop a PNG image on the canvas to generate a 3D model with animation
-          suggestions.
+          {isReady
+            ? 'Model loaded! Animation suggestions will appear here once the AI finishes analyzing.'
+            : 'Drop a PNG image on the canvas to generate a 3D model with animation suggestions.'}
         </p>
       </div>
     );
