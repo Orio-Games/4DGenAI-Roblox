@@ -18,8 +18,6 @@ Drop an image → Get a rigged 3D model → Animate it with AI suggestions — a
 | **🌍 BabylonJS 3D Scene**       | Explorable 3D environment with character movement (WASD), camera orbit, and dynamic lighting |
 | **🎨 AI Restyling**             | Optional real-time visual restyling via Decart AI WebRTC stream                              |
 
-![Pipeline Progress Bar](docs/screenshot_pipeline.png)
-
 ---
 
 ## 🏗️ Architecture
